@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Tráfego · Imersão Fluente em IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0f0a;
+  --card:#141914;
+  --line:rgba(204,255,0,0.15);
+  --accent:#CCFF00;
+  --txt:#FFFFFF;
+  --dim:#8a908a;
+  --warn:#ff6b4a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--txt);
+  font-family:'Inter',system-ui,sans-serif;font-weight:300;
+  line-height:1.5;padding:32px 20px 80px;
+}
+.wrap{max-width:1180px;margin:0 auto}
+
+h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;
+   font-size:clamp(30px,5vw,52px);line-height:.95;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--dim);font-size:14px;margin-top:10px;max-width:640px}
+
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+
+header{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:28px}
+
+/* meta bar */
+.meta{display:flex;flex-wrap:wrap;gap:24px;margin-top:24px}
+.meta div{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim)}
+.meta b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:24px;color:var(--txt);letter-spacing:.01em}
+
+/* presets */
+.presets{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+button.preset{
+  background:transparent;border:1px solid var(--line);color:var(--txt);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:15px;letter-spacing:.04em;padding:10px 18px;border-radius:2px;cursor:pointer;
+  transition:.15s;
+}
+button.preset:hover{border-color:var(--accent);color:var(--accent)}
+button.preset.on{background:var(--accent);color:#000;border-color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:24px}
+.panel h2{font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:20px;letter-spacing:.03em;margin-bottom:4px}
+.panel .hint{color:var(--dim);font-size:12px;margin-bottom:20px}
+
+.field{margin-bottom:20px}
+.field .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.field label{font-size:13px;font-weight:400}
+.field .val{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px;color:var(--accent)}
+.field .note{font-size:11px;color:var(--dim);margin-top:3px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;
+  background:rgba(255,255,255,.15);margin-top:12px;outline:none;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+  background:var(--accent);border-radius:50%;cursor:pointer;border:3px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--accent);
+  border-radius:50%;cursor:pointer;border:3px solid var(--bg)}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
+
+/* funnel */
+.step{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline;
+  padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.step:last-of-type{border-bottom:none}
+.step .name{font-size:13px}
+.step .name span{display:block;font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace}
+.step .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;text-align:right;
+  letter-spacing:.01em}
+.step.hi .n{color:var(--accent)}
+
+.result{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px;margin-top:16px}
+.kpi{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.kpi b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:30px;
+  color:var(--txt);letter-spacing:0;text-transform:none;margin-top:2px}
+.kpi b.good{color:var(--accent)}
+.kpi b.bad{color:var(--warn)}
+
+.bar{height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.barlab{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--dim);margin-top:8px}
+
+.callout{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:3px;
+  background:rgba(204,255,0,.04)}
+.callout h3{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;font-weight:700;
+  font-size:16px;letter-spacing:.04em;color:var(--accent);margin-bottom:8px}
+.callout p{font-size:13px;color:#d8dcd8}
+.callout b{font-weight:600;color:var(--txt)}
+
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:20px;
+  font-size:12px;color:var(--dim);max-width:820px}
+footer b{color:var(--txt);font-weight:500}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Lançamento · 06 de agosto de 2026 · 19h</div>
+  <h1>Simulador de tráfego<br><em>Imersão Fluente em IA</em></h1>
+  <p class="sub">Mexa nos indicadores e veja quantos assinantes o funil entrega. Meta de referência: 5 assinaturas no plano anual do Clube FluêncIA.</p>
+  <div class="meta">
+    <div>Ticket anual<b>R$ 2.964</b></div>
+    <div>Meta de faturamento<b>R$ 14.820</b></div>
+    <div>Assinantes alvo<b>5</b></div>
+    <div>Dias até o evento<b id="dias">19</b></div>
+  </div>
+</header>
+
+<div class="presets">
+  <button class="preset" data-p="conservador">Conservador</button>
+  <button class="preset on" data-p="realista">Realista</button>
+  <button class="preset" data-p="otimista">Otimista</button>
+</div>
+
+<div class="grid">
+
+  <section class="panel">
+    <h2>Indicadores de entrada</h2>
+    <p class="hint">Ajuste conforme os dados reais das suas campanhas anteriores.</p>
+
+    <div class="field">
+      <div class="top"><label for="inv">Investimento em tráfego pago</label><span class="val" id="invV"></span></div>
+      <input type="range" id="inv" min="500" max="15000" step="100">
+      <div class="note">Total do período de captação, não por dia.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="cpm">CPM</label><span class="val" id="cpmV"></span></div>
+      <input type="range" id="cpm" min="15" max="90" step="1">
+      <div class="note">Custo por mil impressões. Público empresário custa mais caro.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="ctr">CTR no link</label><span class="val" id="ctrV"></span></div>
+      <input type="range" id="ctr" min="0.5" max="4" step="0.1">
+      <div class="note">Percentual de quem vê o anúncio e clica.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="lp">Conversão da página de inscrição</label><span class="val" id="lpV"></span></div>
+      <input type="range" id="lp" min="10" max="60" step="1">
+      <div class="note">Com VSL e formulário curto, o piso saudável fica em 30%.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="org">Leads orgânicos e da base</label><span class="val" id="orgV"></span></div>
+      <input type="range" id="org" min="0" max="600" step="10">
+      <div class="note">Stories, reels, lista de e-mail e leads da imersão de junho.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="show">Comparecimento ao vivo</label><span class="val" id="showV"></span></div>
+      <input type="range" id="show" min="10" max="60" step="1">
+      <div class="note">Percentual do total de inscritos que assiste no dia.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="cvLive">Conversão de quem assiste ao vivo</label><span class="val" id="cvLiveV"></span></div>
+      <input type="range" id="cvLive" min="1" max="15" step="0.5">
+      <div class="note">Vendas fechadas na janela de 24h do pitch.</div>
+    </div>
+
+    <div class="field">
+      <div class="top"><label for="cvRep">Conversão de quem não assistiu</label><span class="val" id="cvRepV"></span></div>
+      <input type="range" id="cvRep" min="0" max="5" step="0.1">
+      <div class="note">Replay, WhatsApp e follow-up nos dias seguintes.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Funil projetado</h2>
+    <p class="hint">Do investimento até a assinatura.</p>
+
+    <div class="step"><div class="name">Impressões<span>investimento ÷ CPM</span></div><div class="n" id="imp"></div></div>
+    <div class="step"><div class="name">Alcance estimado<span>frequência 1,8</span></div><div class="n" id="alc"></div></div>
+    <div class="step"><div class="name">Cliques no link<span id="cpcTxt"></span></div><div class="n" id="cli"></div></div>
+    <div class="step hi"><div class="name">Leads captados<span id="cplTxt"></span></div><div class="n" id="lead"></div></div>
+    <div class="step hi"><div class="name">Participantes ao vivo<span>no dia 06/08</span></div><div class="n" id="live"></div></div>
+    <div class="step hi"><div class="name">Assinantes<span id="vendaTxt"></span></div><div class="n" id="vend"></div></div>
+
+    <div class="result">
+      <div class="bar"><i id="bar"></i></div>
+      <div class="barlab"><span id="fat"></span><span>meta R$ 14.820</span></div>
+
+      <div class="kpis">
+        <div class="kpi">Faturamento<b id="fatB"></b></div>
+        <div class="kpi">CAC<b id="cac"></b></div>
+        <div class="kpi">ROAS<b id="roas"></b></div>
+        <div class="kpi">Lucro no lançamento<b id="luc"></b></div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <h3>Para bater a meta neste cenário</h3>
+      <p id="reverso"></p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <b>Como ler.</b> O CAC compara o investimento com o ticket anual de R$ 2.964, que entra parcelado ao longo de 12 meses. Um CAC até R$ 900 se paga em menos de 4 meses de assinatura. O ROAS aqui é calculado sobre o valor total do contrato anual, não sobre o caixa do primeiro mês.
+</footer>
+
+</div>
+
+<script>
+const P = {
+  conservador:{inv:3000,cpm:60,ctr:1.0,lp:25,org:80,show:20,cvLive:3,cvRep:0.5},
+  realista:   {inv:3000,cpm:45,ctr:1.8,lp:35,org:150,show:30,cvLive:6,cvRep:1.0},
+  otimista:   {inv:3000,cpm:32,ctr:2.5,lp:45,org:250,show:38,cvLive:9,cvRep:1.8}
+};
+const ids = ['inv','cpm','ctr','lp','org','show','cvLive','cvRep'];
+const el = {};
+ids.forEach(i=>{el[i]=document.getElementById(i);el[i+'V']=document.getElementById(i+'V')});
+
+const TICKET = 2964, META_V = 5, META_F = 14820;
+const brl = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+const num = n => Math.round(n).toLocaleString('pt-BR');
+
+function apply(p){
+  const s = P[p];
+  ids.forEach(i => el[i].value = s[i]);
+  document.querySelectorAll('.preset').forEach(b=>b.classList.toggle('on', b.dataset.p===p));
+  calc();
+}
+
+function calc(){
+  const v = {}; ids.forEach(i => v[i] = parseFloat(el[i].value));
+
+  el.invV.textContent = brl(v.inv);
+  el.cpmV.textContent = 'R$ ' + v.cpm.toFixed(0);
+  el.ctrV.textContent = v.ctr.toFixed(1) + '%';
+  el.lpV.textContent = v.lp + '%';
+  el.orgV.textContent = num(v.org) + ' leads';
+  el.showV.textContent = v.show + '%';
+  el.cvLiveV.textContent = v.cvLive.toFixed(1) + '%';
+  el.cvRepV.textContent = v.cvRep.toFixed(1) + '%';
+
+  const imp = v.inv / v.cpm * 1000;
+  const alc = imp / 1.8;
+  const cli = imp * v.ctr/100;
+  const leadPago = cli * v.lp/100;
+  const leadTot = leadPago + v.org;
+  const cpc = cli ? v.inv/cli : 0;
+  const cpl = leadPago ? v.inv/leadPago : 0;
+  const cplTot = leadTot ? v.inv/leadTot : 0;
+  const live = leadTot * v.show/100;
+  const vLive = live * v.cvLive/100;
+  const vRep = (leadTot - live) * v.cvRep/100;
+  const vendas = vLive + vRep;
+  const fat = vendas * TICKET;
+  const cac = vendas > 0.05 ? v.inv/vendas : 0;
+
+  document.getElementById('imp').textContent = num(imp);
+  document.getElementById('alc').textContent = num(alc);
+  document.getElementById('cli').textContent = num(cli);
+  document.getElementById('cpcTxt').textContent = 'CPC ' + brl(cpc).replace('R$ ','R$ ');
+  document.getElementById('lead').textContent = num(leadTot);
+  document.getElementById('cplTxt').textContent = 'CPL pago ' + brl(cpl) + ' · CPL total ' + brl(cplTot);
+  document.getElementById('live').textContent = num(live);
+  document.getElementById('vend').textContent = vendas.toFixed(1).replace('.',',');
+  document.getElementById('vendaTxt').textContent = vLive.toFixed(1).replace('.',',') + ' ao vivo + ' + vRep.toFixed(1).replace('.',',') + ' no follow-up';
+
+  document.getElementById('fat').textContent = brl(fat);
+  document.getElementById('fatB').textContent = brl(fat);
+  document.getElementById('fatB').className = fat >= META_F ? 'good' : (fat < META_F*0.6 ? 'bad' : '');
+  document.getElementById('bar').style.width = Math.min(100, fat/META_F*100) + '%';
+  document.getElementById('cac').textContent = cac ? brl(cac) : '--';
+  document.getElementById('cac').className = cac && cac <= 900 ? 'good' : (cac > 1500 ? 'bad' : '');
+  document.getElementById('roas').textContent = (fat/v.inv).toFixed(1).replace('.',',') + 'x';
+  document.getElementById('roas').className = fat/v.inv >= 3 ? 'good' : (fat/v.inv < 1.5 ? 'bad' : '');
+  document.getElementById('luc').textContent = brl(fat - v.inv);
+
+  // cálculo reverso
+  const taxaGlobal = (v.show/100)*(v.cvLive/100) + (1 - v.show/100)*(v.cvRep/100);
+  const alvo = document.getElementById('reverso');
+  if(taxaGlobal <= 0){ alvo.innerHTML = 'Sem conversão definida, não há como projetar.'; return; }
+  const leadsNec = META_V / taxaGlobal;
+  const leadsPagosNec = Math.max(0, leadsNec - v.org);
+  const invNec = leadsPagosNec * cpl;
+  if(leadsPagosNec === 0){
+    alvo.innerHTML = 'Com <b>' + num(v.org) + '</b> leads orgânicos e essas taxas, a base própria já entrega as 5 assinaturas. O tráfego pago vira margem em cima da meta.';
+  } else {
+    alvo.innerHTML = 'Você precisa de <b>' + num(leadsNec) + ' leads no total</b>, sendo <b>' + num(leadsPagosNec) +
+      '</b> vindos de tráfego pago. Ao CPL de <b>' + brl(cpl) + '</b>, isso exige <b>' + brl(invNec) +
+      '</b> de investimento, ou <b>' + brl(invNec/19) + ' por dia</b> nos 19 dias de captação.';
+  }
+}
+
+ids.forEach(i => el[i].addEventListener('input', () => {
+  document.querySelectorAll('.preset').forEach(b=>b.classList.remove('on'));
+  calc();
+}));
+document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => apply(b.dataset.p)));
+
+const hoje = new Date(), ev = new Date(2026,7,6);
+document.getElementById('dias').textContent = Math.max(0, Math.ceil((ev-hoje)/86400000));
+
+apply('realista');
+</script>
+</body>
+</html>
